@@ -1,0 +1,185 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pannello Admin – RecordKeeper</title>
+  <!-- favicon: <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}"> -->
+  <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+  <link rel="icon" type="image/png" href="https://placehold.co/100x100/121212/f93fd4.png?text=M">
+</head>
+<body>
+
+<!-- Hamburger (mobile) -->
+<button class="sidebar-toggle" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<div class="dash-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar__logo">♪ RecordKeeper</div>
+    <div class="sidebar__role">SUPERUSER</div>
+    <nav class="sidebar__nav">
+      <a href="#artisti" class="nav-link" onclick="closeSidebarOnMobile()">Artisti</a>
+      <a href="#brani" class="nav-link" onclick="closeSidebarOnMobile()">Brani</a>
+    </nav>
+    <a href="{% url 'logout' %}" class="logout-link">← Torna al login</a>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="dash-main">
+
+    {% if messages %}
+      <div class="messages">
+        {% for m in messages %}
+          <div class="msg msg--{{ m.tags }}">{{ m }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- ARTISTI -->
+    <section class="section" id="artisti">
+      <div class="section-header">
+        <h2 class="section-title">Artisti</h2>
+        <form method="get" action="" class="inline-search">
+          <input type="hidden" name="qs" value="{{ q_song }}">
+          <input type="text" name="q" value="{{ q_artist }}"
+                 placeholder="Cerca artista…" class="search-input">
+          <button type="submit" class="btn btn--ghost">Cerca</button>
+          {% if q_artist %}<a href="?qs={{ q_song }}" class="clear-link">✕</a>{% endif %}
+        </form>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Nome</th><th>Genere</th><th>Brani</th><th>Follower</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for artist in artists %}
+            <tr>
+              <td>{{ artist.name }}</td>
+              <td class="muted">{{ artist.genre }}</td>
+              <td class="muted">{{ artist.song_count }}</td>
+              <td class="muted">{{ artist.follower_count }}</td>
+              <td>
+                <form method="post" action="{% url 'artist_delete' artist.id %}">
+                  {% csrf_token %}
+                  <button type="button"
+                          class="action-link action-link--danger"
+                          onclick="openModal('Eliminare {{ artist.name }} e tutti i suoi brani?', this.closest('form'))">
+                    Elimina
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="muted center">Nessun artista trovato.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- BRANI -->
+    <section class="section" id="brani">
+      <div class="section-header">
+        <h2 class="section-title">Brani</h2>
+        <form method="get" action="" class="inline-search">
+          <input type="hidden" name="q" value="{{ q_artist }}">
+          <input type="text" name="qs" value="{{ q_song }}"
+                 placeholder="Cerca brano…" class="search-input">
+          <button type="submit" class="btn btn--ghost">Cerca</button>
+          {% if q_song %}<a href="?q={{ q_artist }}" class="clear-link">✕</a>{% endif %}
+        </form>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Titolo</th><th>Artista</th><th>Album</th><th>Durata</th><th>♥</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for song in songs %}
+            <tr>
+              <td>{{ song.title }}</td>
+              <td class="muted">{{ song.artist.name }}</td>
+              <td class="muted">{{ song.album.title }}</td>
+              <td class="muted">{{ song.duration_string }}</td>
+              <td><span class="badge">{{ song.like_count }}</span></td>
+              <td class="actions">
+                <a href="{% url 'song_edit' song.id %}" class="action-link">Modifica</a>
+                <form method="post" action="{% url 'song_delete' song.id %}" style="display:inline">
+                  {% csrf_token %}
+                  <button type="button"
+                          class="action-link action-link--danger"
+                          onclick="openModal('Eliminare {{ song.title }}?', this.closest('form'))">
+                    Elimina
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="muted center">Nessun brano trovato.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- MODALE CONFERMA ELIMINA -->
+<div id="confirm-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:1000; align-items:center; justify-content:center;">
+  <div style="background:#181818; border:1px solid #2a2a2a; border-radius:12px; padding:2rem; max-width:380px; width:90%;">
+    <p id="modal-message" style="margin:0 0 1.5rem; font-size:0.95rem; color:#e8e3da; line-height:1.5;"></p>
+    <div style="display:flex; gap:0.75rem; justify-content:flex-end;">
+      <button onclick="closeModal()"
+              style="background:transparent; border:1px solid #2a2a2a; border-radius:8px; padding:0.5rem 1.1rem; color:#7a7570; cursor:pointer; font-size:0.85rem; font-family:inherit;">
+        Annulla
+      </button>
+      <button id="modal-confirm"
+              style="background:#e05c5c; border:none; border-radius:8px; padding:0.5rem 1.1rem; color:#fff; cursor:pointer; font-size:0.85rem; font-weight:700; font-family:inherit;">
+        Elimina
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let _pendingForm = null;
+
+  function openModal(message, form) {
+    _pendingForm = form;
+    document.getElementById('modal-message').textContent = message;
+    document.getElementById('confirm-modal').style.display = 'flex';
+  }
+
+  function closeModal() {
+    _pendingForm = null;
+    document.getElementById('confirm-modal').style.display = 'none';
+  }
+
+  document.getElementById('modal-confirm').addEventListener('click', function () {
+    if (_pendingForm) _pendingForm.submit();
+    closeModal();
+  });
+
+  document.getElementById('confirm-modal').addEventListener('click', function (e) {
+    if (e.target === this) closeModal();
+  });
+
+  // Sidebar mobile
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('is-open');
+    document.getElementById('sidebar-overlay').classList.toggle('is-open');
+  }
+
+  function closeSidebarOnMobile() {
+    if (window.innerWidth <= 768) toggleSidebar();
+  }
+</script>
+
+</body>
+</html>

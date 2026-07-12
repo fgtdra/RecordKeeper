@@ -1,0 +1,200 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ artist.name }} – Dashboard RecordKeeper</title>
+  <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+  <link rel="icon" type="image/png" href="https://placehold.co/100x100/121212/f93fd4.png?text=M">
+</head>
+<body>
+
+<!-- Hamburger (mobile) -->
+<button class="sidebar-toggle" onclick="toggleSidebar()" aria-label="Apri menu">☰</button>
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<div class="dash-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar__logo">♪ RecordKeeper</div>
+    <div class="sidebar__artist">
+      <div class="artist-avatar">{{ artist.name|first }}</div>
+      <div class="artist-name">{{ artist.name }}</div>
+      <div class="artist-genre">{{ artist.genre }}</div>
+    </div>
+    <nav class="sidebar__nav">
+      <a href="#stats" class="nav-link" onclick="closeSidebarOnMobile()">Statistiche</a>
+      <a href="#brani" class="nav-link" onclick="closeSidebarOnMobile()">I miei brani</a>
+      <a href="#album" class="nav-link" onclick="closeSidebarOnMobile()">Album</a>
+      <a href="#aggiungi" class="nav-link" onclick="closeSidebarOnMobile()">+ Aggiungi brano</a>
+    </nav>
+    <a href="{% url 'logout' %}" class="logout-link">← Torna al login</a>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="dash-main">
+
+    {% if messages %}
+      <div class="messages">
+        {% for m in messages %}
+          <div class="msg msg--{{ m.tags }}">{{ m }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- STAT CARDS -->
+    <section class="section" id="stats">
+      <h2 class="section-title">Panoramica</h2>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <span class="stat-card__value">{{ follower_count }}</span>
+          <span class="stat-card__label">Follower</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card__value">{{ songs|length }}</span>
+          <span class="stat-card__label">Brani totali</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card__value">{{ albums|length }}</span>
+          <span class="stat-card__label">Album</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOP BRANI -->
+    <section class="section">
+      <h2 class="section-title">Brani più apprezzati</h2>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>#</th><th>Titolo</th><th>Album</th><th>♥ Like</th></tr>
+          </thead>
+          <tbody>
+            {% for song in top_songs %}
+            <tr>
+              <td class="muted">{{ forloop.counter }}</td>
+              <td>{{ song.title }}</td>
+              <td class="muted">{{ song.album.title }}</td>
+              <td><span class="badge">{{ song.like_count }}</span></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="muted center">Nessun brano ancora.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TUTTI I BRANI -->
+    <section class="section" id="brani">
+      <div class="section-header">
+        <h2 class="section-title">Tutti i brani</h2>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Titolo</th><th>Album</th><th>Durata</th><th>♥</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for song in songs %}
+            <tr>
+              <td>{{ song.title }}</td>
+              <td class="muted">{{ song.album.title }}</td>
+              <td class="muted">{{ song.duration_string }}</td>
+              <td><span class="badge">{{ song.like_count }}</span></td>
+              <td>
+                <a href="{% url 'song_edit' song.id %}" class="action-link">Modifica</a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="muted center">Nessun brano.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ALBUM -->
+    <section class="section" id="album">
+      <h2 class="section-title">Album</h2>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Titolo</th><th>Anno</th><th>Like totali</th></tr>
+          </thead>
+          <tbody>
+            {% for album in albums %}
+            <tr>
+              <td>{{ album.title }}</td>
+              <td class="muted">{{ album.release_year }}</td>
+              <td><span class="badge">{{ album.total_likes }}</span></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="muted center">Nessun album.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- AGGIUNGI BRANO -->
+    <section class="section" id="aggiungi">
+      <h2 class="section-title">Aggiungi un brano</h2>
+      <div class="edit-card">
+        <form method="post" action="{% url 'song_add' %}">
+          {% csrf_token %}
+
+          <div class="field">
+            <label for="add-title">Titolo</label>
+            <input type="text" id="add-title" name="title" required placeholder="Nome del brano">
+          </div>
+
+          <div class="field">
+            <label for="add-album">Album</label>
+            <select id="add-album" name="album_id" required
+                    style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);
+                           padding:0.65rem 0.85rem;font-size:0.9rem;color:var(--text);width:100%;
+                           font-family:var(--font);outline:none;transition:border-color 0.15s;"
+                    onfocus="this.style.borderColor='var(--accent)'"
+                    onblur="this.style.borderColor='var(--border)'">
+              <option value="" disabled selected>Seleziona un album…</option>
+              {% for album in albums %}
+                <option value="{{ album.id }}">{{ album.title }} ({{ album.release_year }})</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="add-duration">Durata <span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:0.78rem;">(es. 3:45)</span></label>
+            <input type="text" id="add-duration" name="duration_string" placeholder="m:ss">
+          </div>
+
+          <div class="field">
+            <label for="add-lyrics">Testo</label>
+            <textarea id="add-lyrics" name="lyrics" placeholder="Testo del brano (opzionale)"></textarea>
+          </div>
+
+          <div class="edit-actions">
+            <button type="submit" class="btn--save">Aggiungi brano</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('is-open');
+    document.getElementById('sidebar-overlay').classList.toggle('is-open');
+  }
+  function closeSidebarOnMobile() {
+    if (window.innerWidth <= 768) toggleSidebar();
+  }
+</script>
+
+</body>
+</html>

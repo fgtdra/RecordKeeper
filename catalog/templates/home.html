@@ -1,0 +1,152 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home – RecordKeeper</title>
+  <link rel="icon" type="image/png" href="https://placehold.co/100x100/121212/f93fd4.png?text=M">
+  <link rel="stylesheet" href="{% static 'css/home.css' %}">
+</head>
+<body>
+
+  <!-- Hamburger (solo mobile) -->
+  <button class="sidebar-toggle" onclick="toggleSidebar()" aria-label="Apri menu">☰</button>
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar__logo">
+      <span class="logo-icon">♪</span>
+      <span class="logo-text">RecordKeeper</span>
+    </div>
+
+    <nav class="sidebar__nav">
+      <a href="{% url 'home' %}" class="nav-link nav-link--active" onclick="closeSidebarOnMobile()">Home</a>
+      <a href="{% url 'home' %}#seguiti" class="nav-link" onclick="closeSidebarOnMobile()">Seguiti</a>
+      <a href="{% url 'home' %}#piaciuti" class="nav-link" onclick="closeSidebarOnMobile()">Mi piace</a>
+      <a href="{% url 'home' %}#artisti" class="nav-link" onclick="closeSidebarOnMobile()">Artisti</a>
+      {% if is_artist_user or request.user.is_superuser %}
+        <a href="{% url 'artist_dashboard' %}" class="nav-link nav-link--artist">Dashboard</a>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar__user">
+      <span class="user-badge">{{ request.user.username }}</span>
+      <a href="{% url 'logout' %}" class="logout-btn">← Torna al login</a>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- TOPBAR CON RICERCA -->
+    <header class="topbar">
+      <form method="get" action="{% url 'home' %}" class="search-form">
+        <input
+          type="text"
+          name="q"
+          value="{{ query }}"
+          placeholder="Cerca un brano…"
+          class="search-input"
+          autocomplete="off"
+        >
+        <button type="submit" class="search-btn">Cerca</button>
+        {% if query %}
+          <a href="{% url 'home' %}" class="search-clear">✕</a>
+        {% endif %}
+      </form>
+    </header>
+
+    <!-- MESSAGGI -->
+    {% if messages %}
+      <div class="messages">
+        {% for message in messages %}
+          <div class="message message--{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- RISULTATI RICERCA -->
+    {% if query %}
+      <section class="section">
+        <h2 class="section__title">Risultati per "{{ query }}"</h2>
+        {% if search_results %}
+          <div class="song-list">
+            {% for song in search_results %}
+              {% include 'partials/song_row.html' with song=song liked_ids=liked_ids %}
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty">Nessun brano trovato.</p>
+        {% endif %}
+      </section>
+
+    {% else %}
+
+      <!-- BRANI SEGUITI -->
+      <section class="section" id="seguiti">
+        <h2 class="section__title">Brani degli artisti che segui</h2>
+        {% if followed_songs %}
+          <div class="song-list">
+            {% for song in followed_songs %}
+              {% include 'partials/song_row.html' with song=song liked_ids=liked_ids %}
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty">Non segui ancora nessun artista. Scoprili qui sotto!</p>
+        {% endif %}
+      </section>
+
+      <!-- BRANI PIACIUTI -->
+      <section class="section" id="piaciuti">
+        <h2 class="section__title">Brani che ti piacciono</h2>
+        {% if liked_songs %}
+          <div class="song-list">
+            {% for song in liked_songs %}
+              {% include 'partials/song_row.html' with song=song liked_ids=liked_ids %}
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty">Non hai ancora messo mi piace a nessun brano.</p>
+        {% endif %}
+      </section>
+
+      <!-- ARTISTI DA SCOPRIRE -->
+      <section class="section" id="artisti">
+        <h2 class="section__title">Artisti</h2>
+        <div class="artist-grid">
+          {% for artist in all_artists %}
+            <div class="artist-card" id="artist-card-{{ artist.id }}">
+              <div class="artist-card__avatar">{{ artist.name|first }}</div>
+              <div class="artist-card__info">
+                <span class="artist-card__name">{{ artist.name }}</span>
+                <span class="artist-card__genre">{{ artist.genre }}</span>
+              </div>
+              <button
+                class="follow-btn {% if artist.id in followed_artist_ids %}follow-btn--active{% endif %}"
+                data-artist-id="{{ artist.id }}"
+                data-csrf="{{ csrf_token }}"
+              >
+                {% if artist.id in followed_artist_ids %}Seguito{% else %}Segui{% endif %}
+              </button>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+
+    {% endif %}
+  </main>
+
+  <script src="{% static 'js/home.js' %}"></script>
+  <script>
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('is-open');
+      document.getElementById('sidebar-overlay').classList.toggle('is-open');
+    }
+    function closeSidebarOnMobile() {
+      if (window.innerWidth <= 768) toggleSidebar();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modifica brano – RecordKeeper</title>
+  <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+  <link rel="icon" type="image/png" href="https://placehold.co/100x100/121212/f93fd4.png?text=M">
+</head>
+<body>
+
+<!-- Hamburger (mobile) -->
+<button class="sidebar-toggle" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<div class="dash-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar__logo">♪ RecordKeeper</div>
+    <div class="sidebar__role">
+      {% if request.user.is_superuser %}SUPERUSER{% else %}ARTISTA{% endif %}
+    </div>
+    <nav class="sidebar__nav">
+      {% if request.user.is_superuser %}
+        <a href="{% url 'superuser_dashboard' %}#artisti" class="nav-link">Artisti</a>
+        <a href="{% url 'superuser_dashboard' %}#brani" class="nav-link">Brani</a>
+      {% else %}
+        <a href="{% url 'artist_dashboard' %}#stats" class="nav-link">Statistiche</a>
+        <a href="{% url 'artist_dashboard' %}#brani" class="nav-link">I miei brani</a>
+        <a href="{% url 'artist_dashboard' %}#album" class="nav-link">Album</a>
+      {% endif %}
+    </nav>
+    <a href="{% url 'logout' %}" class="logout-link">← Torna al login</a>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="dash-main">
+
+    {% if messages %}
+      <div class="messages">
+        {% for m in messages %}
+          <div class="msg msg--{{ m.tags }}">{{ m }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <section class="section">
+      <div class="breadcrumb">
+        {% if request.user.is_superuser %}
+          <a href="{% url 'superuser_dashboard' %}">← Torna alla dashboard</a>
+        {% else %}
+          <a href="{% url 'artist_dashboard' %}">← Torna alla dashboard</a>
+        {% endif %}
+      </div>
+
+      <div class="edit-card">
+        <h2 class="edit-card__title">Modifica brano</h2>
+
+        <form method="post">
+          {% csrf_token %}
+
+          <div class="field">
+            <label for="title">Titolo</label>
+            <input
+              type="text"
+              id="title"
+              name="title"
+              value="{{ song.title }}"
+              required
+              autofocus
+            >
+          </div>
+
+          <div class="field">
+            <label for="duration_string">Durata <span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:0.78rem;">(es. 3:45)</span></label>
+            <input
+              type="text"
+              id="duration_string"
+              name="duration_string"
+              value="{{ song.duration_string }}"
+              placeholder="m:ss"
+            >
+          </div>
+
+          <div class="field">
+            <label for="lyrics">Testo</label>
+            <textarea id="lyrics" name="lyrics">{{ song.lyrics }}</textarea>
+          </div>
+
+          <div class="edit-actions">
+            <button type="submit" class="btn--save">Salva modifiche</button>
+            {% if request.user.is_superuser %}
+              <a href="{% url 'superuser_dashboard' %}" class="btn--cancel">Annulla</a>
+            {% else %}
+              <a href="{% url 'artist_dashboard' %}" class="btn--cancel">Annulla</a>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('is-open');
+    document.getElementById('sidebar-overlay').classList.toggle('is-open');
+  }
+</script>
+
+</body>
+</html>

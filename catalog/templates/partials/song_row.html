@@ -1,0 +1,13 @@
+<div class="song-row" id="song-row-{{ song.id }}">
+  <div class="song-row__info">
+    <span class="song-row__title">{{ song.title }}</span>
+    <span class="song-row__meta">{{ song.artist.name }} · {{ song.album.title }}</span>
+  </div>
+  <span class="song-row__duration">{{ song.duration_string }}</span>
+  <button
+    class="like-btn {% if song.id in liked_ids %}like-btn--active{% endif %}"
+    data-song-id="{{ song.id }}"
+    data-csrf="{{ csrf_token }}"
+    title="Mi piace"
+  >♥</button>
+</div>

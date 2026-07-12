@@ -1,0 +1,12 @@
+<form method="POST" action="{% url 'song_add' %}" class="edit-card">
+    {% csrf_token %}
+    
+    <h2 class="edit-card__title">Aggiungi nuovo brano</h2>
+    
+    {{ form.as_p }}
+    
+    <div class="edit-actions">
+        <button type="submit" class="btn btn--save">Salva Brano</button>
+        <a href="{% if request.user.is_superuser %}{% url 'superuser_dashboard' %}{% else %}{% url 'artist_dashboard' %}{% endif %}" class="btn btn--cancel">Annulla</a>
+    </div>
+</form>
