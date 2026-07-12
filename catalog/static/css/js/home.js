@@ -1,72 +1,67 @@
-// Like / Unlike brano
-document.addEventListener('click', function (e) {
-  const likeBtn = e.target.closest('.like-btn');
-  if (!likeBtn) return;
 
-  const songId = likeBtn.dataset.songId;
-  const csrf = likeBtn.dataset.csrf;
+document.addEventListener("click", function (e) {
+    const likeBtn = e.target.closest(".like-btn");
+    if (!likeBtn) return;
 
-  fetch(`/song/${songId}/like/`, {
-    method: 'POST',
-    headers: { 'X-CSRFToken': csrf, 'Content-Type': 'application/json' },
-  })
-    .then(r => r.json())
-    .then(data => {
-      if (data.liked) {
-        likeBtn.classList.add('like-btn--active');
-      } else {
-        likeBtn.classList.remove('like-btn--active');
-      }
+    e.preventDefault();
+
+    fetch(`/song/${likeBtn.dataset.songId}/like/`, {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": likeBtn.dataset.csrf,
+            "X-Requested-With": "XMLHttpRequest"
+        }
     })
-    .catch(() => console.error('Errore like'));
+    .then(response => {
+        if (!response.ok) {
+            throw new Error(`Errore HTTP ${response.status}`);
+        }
+        return response.json();
+    })
+    .then(data => {
+
+        likeBtn.classList.toggle("like-btn--active", data.liked);
+
+        // aggiorna la sezione "Mi piace"
+        location.reload();
+    })
+    .catch(err => console.error("Errore Like:", err));
 });
 
-// Segui / Smetti di seguire artista
-document.addEventListener('click', function (e) {
-  const followBtn = e.target.closest('.follow-btn');
-  if (!followBtn) return;
+// FOLLOW ARTISTA
 
-  const artistId = followBtn.dataset.artistId;
-  const csrf = followBtn.dataset.csrf;
-  
+document.addEventListener("click", function (e) {
+    const followBtn = e.target.closest(".follow-btn");
+    if (!followBtn) return;
 
-  const artistCard = followBtn.closest('.artist-card');
+    e.preventDefault();
 
-  fetch(`/artist/${artistId}/follow/`, {
-    method: 'POST',
-    headers: { 'X-CSRFToken': csrf, 'Content-Type': 'application/json' },
-  })
-    .then(r => r.json())
-    .then(data => {
- 
-      const seguitiGrid = document.querySelector('#seguiti-grid');
-
-      if (data.following) {
- 
-        followBtn.classList.add('follow-btn--active');
-        followBtn.textContent = 'Seguito';
-        
-   
-        if (seguitiGrid && artistCard) {
-      
-            const alreadyExists = seguitiGrid.querySelector(`.follow-btn[data-artist-id="${artistId}"]`);
-            if (!alreadyExists) {
-                const clonedCard = artistCard.cloneNode(true);
-                seguitiGrid.appendChild(clonedCard);
-            }
+    fetch(`/artist/${followBtn.dataset.artistId}/follow/`, {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": followBtn.dataset.csrf,
+            "X-Requested-With": "XMLHttpRequest"
         }
-      } else {
-
-        followBtn.classList.remove('follow-btn--active');
-        followBtn.textContent = 'Segui';
-        
-        if (seguitiGrid) {
-            const cardToRemove = seguitiGrid.querySelector(`.follow-btn[data-artist-id="${artistId}"]`)?.closest('.artist-card');
-            if (cardToRemove) {
-                cardToRemove.remove();
-            }
-        }
-      }
     })
-    .catch(() => console.error('Errore follow'));
+    .then(response => {
+        if (!response.ok) {
+            throw new Error(`Errore HTTP ${response.status}`);
+        }
+        return response.json();
+    })
+    .then(data => {
+
+        document
+            .querySelectorAll(
+                `.follow-btn[data-artist-id="${followBtn.dataset.artistId}"]`
+            )
+            .forEach(btn => {
+                btn.classList.toggle("follow-btn--active", data.following);
+                btn.textContent = data.following ? "Seguito" : "Segui";
+            });
+
+
+        location.reload();
+    })
+    .catch(err => console.error("Errore Follow:", err));
 });
